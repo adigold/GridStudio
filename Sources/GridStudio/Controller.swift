@@ -37,7 +37,7 @@ final class Controller {
     private var pendingNoteOff: [Int: (item: DispatchWorkItem, ch: UInt8, note: UInt8)] = [:]
 
     init() {
-        minNoteMs = UserDefaults.standard.object(forKey: "minNoteMs") as? Int ?? 0
+        minNoteMs = UserDefaults.standard.object(forKey: "minNoteMs") as? Int ?? 30
         if let d = UserDefaults.standard.data(forKey: "profile"),
            let p = try? JSONDecoder().decode(Profile.self, from: d) {
             profile = p

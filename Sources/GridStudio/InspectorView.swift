@@ -25,7 +25,6 @@ struct InspectorView: View {
                                       suffix: c.profile.rowOffset == 5 ? "fourths" : c.profile.rowOffset == 7 ? "fifths" : "semitones")
                         }
                         NumberRow(title: "Velocity", value: $c.profile.velocity, range: 1...127)
-                        SliderRow(title: "Min note (ms)", value: $c.minNoteMs, range: 0...200)
                     case .faders:
                         NumberRow(title: "First CC", value: $c.profile.ccBase, range: 0...112)
                     case .toggles:
@@ -56,6 +55,10 @@ struct InspectorView: View {
                     SliderRow(title: "Resting glow", value: $c.profile.idleGlow, range: 0...8)
                     SliderRow(title: "Brightness", value: $c.profile.brightness, range: 1...15)
                     Toggle("Rotate grid 180° (cable on the left)", isOn: $c.profile.rotate)
+                }
+
+                Section("Settings") {
+                    SliderRow(title: "Min length (ms)", value: $c.minNoteMs, range: 0...200)
                 }
 
                 Section("Updates") { UpdatesPanel() }
