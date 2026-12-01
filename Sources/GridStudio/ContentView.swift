@@ -115,6 +115,7 @@ struct StatusPill: View {
         .font(.callout.weight(.medium))
         .padding(.horizontal, 10).padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+        .help(connected ? "" : "Plug in your grid. The pads can still be clicked to test the MIDI")
     }
 }
 
