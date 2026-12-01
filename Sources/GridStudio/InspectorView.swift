@@ -25,6 +25,7 @@ struct InspectorView: View {
                                       suffix: c.profile.rowOffset == 5 ? "fourths" : c.profile.rowOffset == 7 ? "fifths" : "semitones")
                         }
                         NumberRow(title: "Velocity", value: $c.profile.velocity, range: 1...127)
+                        SliderRow(title: "Min note (ms)", value: $c.minNoteMs, range: 0...200)
                     case .faders:
                         NumberRow(title: "First CC", value: $c.profile.ccBase, range: 0...112)
                     case .toggles:
