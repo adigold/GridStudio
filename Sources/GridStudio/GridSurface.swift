@@ -45,14 +45,6 @@ struct GridSurface: View {
                     .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                if !c.info.connected {
-                    Label("Plug in your grid. You can still click the pads to test the MIDI.", systemImage: "cable.connector")
-                        .font(.callout).foregroundStyle(.secondary)
-                        .padding(.top, 8)
-                        .offset(y: 24)
-                }
-            }
         }
     }
 }

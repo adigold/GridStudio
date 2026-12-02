@@ -8,6 +8,7 @@ struct MonitorView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("MIDI MONITOR").font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.6)
+                    .help("Everything the grid sends and receives")
                 Spacer()
                 Toggle("Pause", isOn: $c.monitorPaused).toggleStyle(.button).controlSize(.small)
                 Button("Clear") { c.monitor.removeAll() }.controlSize(.small)
@@ -25,10 +26,6 @@ struct MonitorView: View {
                             Text(line.text)
                         }
                         .font(.system(size: 11.5, design: .monospaced))
-                    }
-                    if c.monitor.isEmpty {
-                        Text("Press a pad. Everything the grid sends and receives shows up here.")
-                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.horizontal, 14).padding(.bottom, 10)

@@ -14,8 +14,6 @@ struct InspectorView: View {
                             LayoutCard(layout: l, selected: c.profile.layout == l) { c.profile.choose(l) }
                         }
                     }
-                    Text(c.profile.layout.detail).font(.caption).foregroundStyle(.secondary)
-
                     switch c.profile.layout {
                     case .chromatic, .isomorphic, .drums:
                         NumberRow(title: "Lowest note", value: $c.profile.baseNote, range: 0...127,
@@ -36,11 +34,9 @@ struct InspectorView: View {
                 Section("Selected pad") {
                     if let i = c.selected, i < c.cols * c.rows {
                         PadEditor(index: i)
-                    } else {
-                        Text("Click a pad here, or press one on the grid, to edit what it sends.")
-                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
+                .help(c.selected == nil ? "Click a pad, or press one on the grid, to edit it" : "")
 
                 Section("Lights") {
                     VStack(alignment: .leading, spacing: 6) {
@@ -49,12 +45,12 @@ struct InspectorView: View {
                             ForEach(LEDMode.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented).labelsHidden()
-                        Text("“From DAW”: notes and CCs sent to the “Grid Studio LEDs” MIDI port light the matching pads.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        .help("From DAW: notes and CCs sent to the “Grid Studio LEDs” port light the matching pads")
                     }
                     SliderRow(title: "Resting glow", value: $c.profile.idleGlow, range: 0...8)
                     SliderRow(title: "Brightness", value: $c.profile.brightness, range: 1...15)
-                    Toggle("Rotate grid 180° (cable on the left)", isOn: $c.profile.rotate)
+                    Toggle("Rotate grid 180°", isOn: $c.profile.rotate)
+                        .help("For a grid with the cable on the left")
                 }
 
                 Section("Updates") { UpdatesPanel() }
@@ -74,8 +70,7 @@ private struct UpdatesPanel: View {
             Button("Check Now") { updater.checkNow() }.controlSize(.small).disabled(!updater.canCheck)
         }
         Toggle("Install updates automatically", isOn: $updater.automaticInstall)
-        Text("Grid Studio looks for a new version every time it opens.")
-            .font(.caption).foregroundStyle(.secondary)
+            .help("A new version is looked for every time the app opens")
     }
 }
 
@@ -250,7 +245,6 @@ private struct DropdownRow: View {
                 Image(systemName: "checkmark").font(.caption.weight(.bold)).opacity(selected ? 1 : 0).padding(.top, 2)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).font(.callout.weight(.medium))
-                    if let detail { Text(detail).font(.caption).foregroundStyle(hover ? .white.opacity(0.85) : .secondary) }
                 }
                 Spacer(minLength: 0)
             }
@@ -261,5 +255,6 @@ private struct DropdownRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
+        .help(detail ?? "")
     }
 }
