@@ -18,6 +18,8 @@ final class Controller {
     var selected: Int? = nil
     var monitor: [MonitorLine] = []
     var monitorPaused = false
+    /// Hardware bounce window in milliseconds. 0 disables the time check.
+    var debounceMs: Int { didSet { UserDefaults.standard.set(debounceMs, forKey: "debounceMs") } }
     /// The LED brightness of every pad (0...15), what the hardware shows.
     private(set) var leds: [UInt8] = Array(repeating: 0, count: 128)
 
@@ -30,8 +32,12 @@ final class Controller {
     private var toggles = Set<Int>()
     private var external: [Int: UInt8] = [:]      // LED levels set by the DAW
     private var faderValue: [Int: Int] = [:]      // column -> 0...127
+    // Bounce filter state, keyed by physical key (hy * 16 + hx), so it works before rotation.
+    private var keyHeld = Set<Int>()
+    private var lastKeyEvent: [Int: TimeInterval] = [:]
 
     init() {
+        debounceMs = UserDefaults.standard.object(forKey: "debounceMs") as? Int ?? 30
         if let d = UserDefaults.standard.data(forKey: "profile"),
            let p = try? JSONDecoder().decode(Profile.self, from: d) {
             profile = p
@@ -76,6 +82,18 @@ final class Controller {
         let x = profile.rotate ? cols - 1 - hx : hx
         let y = profile.rotate ? rows - 1 - hy : hy
         guard x >= 0, y >= 0, x < cols, y < rows else { return }
+        // Bounce filter: a press within the window of the key's last accepted event is dropped,
+        // and a release only counts if its press was accepted.
+        let key = hy * 16 + hx
+        let now = ProcessInfo.processInfo.systemUptime
+        if down {
+            if keyHeld.contains(key) { return }
+            if let t = lastKeyEvent[key], now - t < TimeInterval(debounceMs) / 1000 { return }
+            keyHeld.insert(key)
+        } else if keyHeld.remove(key) == nil {
+            return
+        }
+        lastKeyEvent[key] = now
         press(y * cols + x, down: down)
     }
 
@@ -151,7 +169,7 @@ final class Controller {
     private func updateInfo(_ i: GridInfo) {
         let sizeChanged = i.cols != info.cols || i.rows != info.rows
         info = i
-        if !i.connected { pressed.removeAll() }
+        if !i.connected { pressed.removeAll(); keyHeld.removeAll(); lastKeyEvent.removeAll() }
         if sizeChanged { selected = nil; external.removeAll(); toggles.removeAll() }
         if i.connected { applyHardwareSettings() }
         render()

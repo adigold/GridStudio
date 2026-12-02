@@ -57,6 +57,10 @@ struct InspectorView: View {
                     Toggle("Rotate grid 180° (cable on the left)", isOn: $c.profile.rotate)
                 }
 
+                Section("Settings") {
+                    SliderRow(title: "Debounce (ms)", value: $c.debounceMs, range: 0...100)
+                }
+
                 Section("Updates") { UpdatesPanel() }
             }
             .padding(18)
