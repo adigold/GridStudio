@@ -18,6 +18,8 @@ final class Controller {
     var selected: Int? = nil
     var monitor: [MonitorLine] = []
     var monitorPaused = false
+    /// Shortest note the pads will send, in milliseconds. A Note Off that comes sooner is held back. 0 is off.
+    var minNoteMs: Int { didSet { UserDefaults.standard.set(minNoteMs, forKey: "minNoteMs") } }
     /// The LED brightness of every pad (0...15), what the hardware shows.
     private(set) var leds: [UInt8] = Array(repeating: 0, count: 128)
 
@@ -30,8 +32,12 @@ final class Controller {
     private var toggles = Set<Int>()
     private var external: [Int: UInt8] = [:]      // LED levels set by the DAW
     private var faderValue: [Int: Int] = [:]      // column -> 0...127
+    // Minimum note length state, keyed by channel * 128 + note.
+    private var noteOnAt: [Int: TimeInterval] = [:]
+    private var pendingNoteOff: [Int: (item: DispatchWorkItem, ch: UInt8, note: UInt8)] = [:]
 
     init() {
+        minNoteMs = UserDefaults.standard.object(forKey: "minNoteMs") as? Int ?? 30
         if let d = UserDefaults.standard.data(forKey: "profile"),
            let p = try? JSONDecoder().decode(Profile.self, from: d) {
             profile = p
@@ -48,7 +54,12 @@ final class Controller {
         render()
     }
 
-    func shutdown() { grid.shutdown() }
+    func shutdown() {
+        // Send held-back Note Offs now so nothing is left sounding after quit.
+        for p in pendingNoteOff.values { p.item.cancel(); out(.noteOff(ch: p.ch, note: p.note)) }
+        pendingNoteOff.removeAll()
+        grid.shutdown()
+    }
 
     // MARK: Mapping
 
@@ -88,7 +99,7 @@ final class Controller {
         let val = UInt8(max(1, min(127, p.value)))
         switch p.kind {
         case .note:
-            out(down ? .noteOn(ch: ch, note: num, vel: val) : .noteOff(ch: ch, note: num))
+            sendNote(ch: ch, note: num, vel: val, down: down)
         case .cc:
             out(.cc(ch: ch, num: num, val: down ? val : 0))
         case .noteToggle, .ccToggle:
@@ -108,6 +119,30 @@ final class Controller {
         }
         if down { selected = i }
         render()
+    }
+
+    /// Note On goes out at once. A Note Off sooner than `minNoteMs` after it is delayed until the minimum is met.
+    private func sendNote(ch: UInt8, note: UInt8, vel: UInt8, down: Bool) {
+        let k = Int(ch) * 128 + Int(note)
+        let now = ProcessInfo.processInfo.systemUptime
+        if down {
+            // A new Note On first flushes a delayed Note Off for the same note, so the order stays right.
+            if let p = pendingNoteOff.removeValue(forKey: k) { p.item.cancel(); out(.noteOff(ch: ch, note: note)) }
+            noteOnAt[k] = now
+            out(.noteOn(ch: ch, note: note, vel: vel))
+            return
+        }
+        let wait = TimeInterval(minNoteMs) / 1000 - (now - (noteOnAt[k] ?? -.infinity))
+        guard wait > 0 else { out(.noteOff(ch: ch, note: note)); return }
+        guard pendingNoteOff[k] == nil else { return }
+        let item = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.pendingNoteOff[k] = nil
+                self?.out(.noteOff(ch: ch, note: note))
+            }
+        }
+        pendingNoteOff[k] = (item, ch, note)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: item)
     }
 
     private func incoming(_ m: MIDIMsg) {

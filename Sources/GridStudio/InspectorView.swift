@@ -57,6 +57,10 @@ struct InspectorView: View {
                     Toggle("Rotate grid 180° (cable on the left)", isOn: $c.profile.rotate)
                 }
 
+                Section("Settings") {
+                    SliderRow(title: "Min length (ms)", value: $c.minNoteMs, range: 0...200)
+                }
+
                 Section("Updates") { UpdatesPanel() }
             }
             .padding(18)
